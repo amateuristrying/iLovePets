@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.ILovePets" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#FCF5E9</item>
+        <item name="android:colorAccent">#0069F5</item>
+    </style>
+</resources>

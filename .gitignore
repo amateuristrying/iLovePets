@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+*.iml
+__pycache__/
+*.sqlite3*
+.DS_Store
+generated_images/
