@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iLovePets: trusted care for your pets, whenever you need it</title>
+  <meta name="description" content="Find caretakers who get your pet, playmates your pet will love, and plans you both say yes to." />
+  <meta name="theme-color" content="#FCF5E9" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <div class="loader" aria-hidden="true">
+    <svg class="loader__mark" viewBox="0 0 48 48"><path d="M24 40C12 31 6 25 6 17.5 6 12 10 8 15 8c4 0 7 2.4 9 5.6C26 10.4 29 8 33 8c5 0 9 4 9 9.5C42 25 36 31 24 40Z"/></svg>
+  </div>
+
+  <header class="nav">
+    <a class="wordmark" href="#top" aria-label="iLovePets home">
+      <span class="wordmark__i">i<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15.6 1.5 12 1.5 7.6 1.5 4.3 4 2 7 2c2.2 0 3.9 1.2 5 3 1.1-1.8 2.8-3 5-3 3 0 5.5 2.3 5.5 5.6C22.5 12 19 15.6 12 21Z"/></svg></span><span class="wordmark__love">love</span>pets
+    </a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#walk">How it works</a>
+      <a href="#people">Owners &amp; caretakers</a>
+      <a href="#pets">Every pet</a>
+    </nav>
+    <a class="pill pill--dark nav__cta" href="#join">Get early access</a>
+  </header>
+
+  <main id="top">
+    <!-- 1 · Hero -->
+    <section class="hero">
+      <div class="hero__copy">
+        <h1 class="hero__title" data-split>Trusted care for your pets, whenever you need&nbsp;it.</h1>
+        <p class="hero__lede" data-reveal>Find people who get your pet. Caretakers nearby, playmates for the park, and plans you both say yes to.</p>
+        <div class="hero__actions" data-reveal>
+          <a class="pill pill--blue" href="#join">Get early access <span class="pill__arrow" aria-hidden="true">→</span></a>
+          <a class="pill pill--ghost" href="#walk">Take a walk</a>
+        </div>
+      </div>
+      <div class="hero__art" id="hero-art" aria-hidden="true"></div>
+    </section>
+
+    <!-- 2 · Statement, words light up as you scroll -->
+    <section class="statement" id="statement">
+      <p class="statement__text" data-words>Different pets. Same love. iLovePets connects pet owners with caretakers they can trust and playmates their pets will adore, and only once both sides say yes.</p>
+    </section>
+
+    <!-- 3 · The walk: pinned scroll sequence -->
+    <section class="walk" id="walk" aria-label="A walk through iLovePets">
+      <div class="walk__stage">
+        <svg class="walk__svg" id="walk-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <div class="walk__captions">
+          <article class="chapter" data-chapter="0">
+            <p class="chapter__tag"><span>00</span> Morning</p>
+            <h2>Every good day starts with a walk.</h2>
+            <p>Scroll to head out with Riya and Bruno.</p>
+          </article>
+          <article class="chapter" data-chapter="1">
+            <p class="chapter__tag"><span>01</span> Care</p>
+            <h2>Meet caretakers who get your pet.</h2>
+            <p>Browse people nearby who share your love for your kind of pet. Say you are interested, and talk once they say yes too.</p>
+          </article>
+          <article class="chapter" data-chapter="2">
+            <p class="chapter__tag"><span>02</span> Playmates</p>
+            <h2>Find a friend for the park.</h2>
+            <p>Switch to Playmates to meet other owners whose pets would get along with yours. A match needs both of you.</p>
+          </article>
+          <article class="chapter" data-chapter="3">
+            <p class="chapter__tag"><span>03</span> Plans</p>
+            <h2>Make plans, not group chats.</h2>
+            <p>Propose a time and a place from the chat. They accept or decline, and confirmed plans go straight to your calendar.</p>
+          </article>
+          <article class="chapter" data-chapter="4">
+            <p class="chapter__tag"><span>04</span> Pet journal</p>
+            <h2>Remember every walk.</h2>
+            <p>Log walks, meals, play and grooming in a private journal that belongs to you and your pet.</p>
+          </article>
+          <article class="chapter" data-chapter="5">
+            <p class="chapter__tag"><span>05</span> Home</p>
+            <h2>Different pets. Same love.</h2>
+            <p>Care, on your terms.</p>
+          </article>
+        </div>
+        <div class="walk__hud" aria-hidden="true">
+          <div class="walk__track"><span class="walk__fill"></span></div>
+          <ol class="walk__stops">
+            <li>Morning</li><li>Care</li><li>Playmates</li><li>Plans</li><li>Journal</li><li>Home</li>
+          </ol>
+          <p class="walk__meter"><span id="walk-km">0.00</span> km walked</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Two sides -->
+    <section class="people" id="people">
+      <div class="section-head">
+        <p class="eyebrow" data-reveal>Two sides, one app</p>
+        <h2 class="display" data-split>Whether you need a hand or have one to&nbsp;give.</h2>
+      </div>
+      <div class="roles">
+        <article class="role role--owner" data-card>
+          <div class="role__icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><circle cx="20" cy="15" r="8"/><path d="M6 40c1-9 7-14 14-14 4 0 7 1.4 9.4 3.6"/><path class="fill-blue" d="M36 44c-6-4.6-9-7.6-9-11.3 0-2.8 2.1-4.7 4.6-4.7 1.9 0 3.4 1 4.4 2.5 1-1.5 2.5-2.5 4.4-2.5 2.5 0 4.6 1.9 4.6 4.7 0 3.7-3 6.7-9 11.3Z"/></svg>
+          </div>
+          <p class="role__kicker">For pet owners</p>
+          <h3>I’m looking for a pet caretaker</h3>
+          <ul>
+            <li>Discover caretakers near you who love your kind of pet</li>
+            <li>Pause discovery any time and keep your matches</li>
+            <li>Meet your pet’s next best friend in Playmates</li>
+          </ul>
+          <span class="role__go" aria-hidden="true">→</span>
+        </article>
+        <article class="role role--carer" data-card>
+          <div class="role__icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><circle cx="20" cy="15" r="8"/><path d="M6 40c1-9 7-14 14-14 4 0 7 1.4 9.4 3.6"/><g class="fill-yellow"><ellipse cx="37" cy="38" rx="5.5" ry="4.5"/><circle cx="31" cy="31" r="2.2"/><circle cx="35.5" cy="28.5" r="2.2"/><circle cx="40.5" cy="28.5" r="2.2"/><circle cx="44.5" cy="31.5" r="2.2"/></g></svg>
+          </div>
+          <p class="role__kicker">For caretakers</p>
+          <h3>I want to become a pet caretaker</h3>
+          <ul>
+            <li>Show owners the pets you love looking after</li>
+            <li>Chat only with owners who chose you back</li>
+            <li>Share your love for pets and earn</li>
+          </ul>
+          <span class="role__go" aria-hidden="true">→</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5 · How a connection happens -->
+    <section class="steps">
+      <div class="section-head">
+        <p class="eyebrow" data-reveal>How it works</p>
+        <h2 class="display" data-split>Connect when you both say&nbsp;yes.</h2>
+      </div>
+      <div class="steps__row">
+        <svg class="steps__line" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M10 110 C 160 -10, 440 -10, 600 60 S 1040 130, 1190 10"/></svg>
+        <article class="step" data-card>
+          <span class="step__num">1</span>
+          <h3>Make a profile</h3>
+          <p>Add your pet, your city and what you are looking for. It takes a minute.</p>
+        </article>
+        <article class="step" data-card>
+          <span class="step__num">2</span>
+          <h3>Say you’re interested</h3>
+          <p>Pass or show interest. A chat only opens when the interest is mutual.</p>
+        </article>
+        <article class="step" data-card>
+          <span class="step__num">3</span>
+          <h3>Talk and make plans</h3>
+          <p>A match opens the chat. Propose a meetup and add it to your calendar.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6 · Every pet -->
+    <section class="pets" id="pets">
+      <div class="pets__art" id="pets-art" aria-hidden="true"></div>
+      <div class="pets__copy">
+        <p class="eyebrow" data-reveal>Every pet is welcome</p>
+        <h2 class="display" data-split>Dogs, cats, birds, fish and the occasional turtle.</h2>
+        <p class="lede" data-reveal>Tell us who you share your home with. We match you with people who already love them.</p>
+      </div>
+    </section>
+
+    <!-- 7 · Call to action -->
+    <section class="join" id="join">
+      <p class="eyebrow eyebrow--light" data-reveal>Android app · coming soon</p>
+      <h2 class="join__title" data-split>Care, on your terms.</h2>
+      <p class="join__lede" data-reveal>We are putting the finishing touches on the Android app. Leave the light on.</p>
+      <div class="join__giant" aria-hidden="true"><span>i</span><span>l</span><span>o</span><span>v</span><span>e</span><span>p</span><span>e</span><span>t</span><span>s</span></div>
+      <footer class="footer">
+        <span>© 2026 iLovePets</span>
+        <span>Made for people who talk to their pets.</span>
+      </footer>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
