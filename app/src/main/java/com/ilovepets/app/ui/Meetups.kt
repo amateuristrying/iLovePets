@@ -261,12 +261,12 @@ internal fun MeetupProposal(
         OutlinedTextField(title, { if (it.length <= 60) title = it }, Modifier.fillMaxWidth(),
             label = { Text("Meetup title") },
             placeholder = { Text(if (mode == DiscoveryMode.PLAYMATES) "Saturday playdate" else "Meet at the park") },
-            singleLine = true, enabled = !state.busy)
+            singleLine = true, enabled = !state.busy, shape = FieldShape)
         ActivityDateTime(startsAt, future = true, onChange = { startsAt = it }, enabled = !state.busy)
         OutlinedTextField(place, { if (it.length <= 120) place = it }, Modifier.fillMaxWidth(),
-            label = { Text("Meeting place") }, singleLine = true, enabled = !state.busy)
+            label = { Text("Meeting place") }, singleLine = true, enabled = !state.busy, shape = FieldShape)
         OutlinedTextField(note, { if (it.length <= 400) note = it }, Modifier.fillMaxWidth(),
-            label = { Text("Note (optional)") }, minLines = 2, maxLines = 4, enabled = !state.busy)
+            label = { Text("Note (optional)") }, minLines = 2, maxLines = 4, enabled = !state.busy, shape = FieldShape)
         if (startsAt <= now) ErrorText("Choose a future date and time.")
         ErrorText(state.error)
         PrimaryButton("Send invitation", { model.proposeMeetup(draft, onSaved) },

@@ -3,9 +3,12 @@ package com.ilovepets.app.ui
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -89,8 +92,7 @@ fun PetsApp(model: PetsViewModel) {
         contentKey = { it.phase },
         modifier = Modifier.fillMaxSize().background(Cream).windowInsetsPadding(WindowInsets.safeDrawing).clipToBounds(),
         transitionSpec = {
-            val forward = targetState.phase.ordinal >= initialState.phase.ordinal
-            screenEnter(forward) togetherWith screenExit(forward)
+            phaseSwap(forward = targetState.phase.ordinal >= initialState.phase.ordinal)
         },
         label = "Account flow",
     ) { screen ->
@@ -211,7 +213,7 @@ private fun MarketFlow(model: PetsViewModel, state: PetsState, own: Profile) {
                     model.refreshConnections()
                 }
             }
-            ChatPage(id, contact, latestOwn.role, latestState, model, ::back) {
+            ChatPage(id, contact, latestOwn.role, latestState, model, ::back, onMeetup = { forward("meetup/${Uri.encode(it.id)}") }) {
                 forward("new-meetup/${Uri.encode(id)}")
             }
         }
@@ -287,7 +289,7 @@ private fun MarketFlow(model: PetsViewModel, state: PetsState, own: Profile) {
     }
 
     state.newMatch?.let {
-        MatchDialog(it, DiscoveryMode.forPair(own.role, it.role), onDismiss = model::dismissMatch) {
+        MatchDialog(it, latestOwn, DiscoveryMode.forPair(own.role, it.role), onDismiss = model::dismissMatch) {
             model.dismissMatch()
             onChat(it)
         }
@@ -320,10 +322,7 @@ private fun MarketHome(
         AnimatedContent(
             targetState = tab,
             modifier = Modifier.fillMaxSize().clipToBounds(),
-            transitionSpec = {
-                val forward = targetState.ordinal > initialState.ordinal
-                screenEnter(forward) togetherWith screenExit(forward)
-            },
+            transitionSpec = { tabSwap },
             label = "Main navigation",
         ) { screen ->
             tabs.SaveableStateProvider(screen.name) {
@@ -338,15 +337,43 @@ private fun MarketHome(
     }
 }
 
+// Emphasized curves from Material motion: fast start, long soft landing.
+private val Decelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val Accelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+/** Page push: the new page glides in over a gently receding one (parallax). */
 private fun screenEnter(forward: Boolean): EnterTransition =
-    slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { width ->
-        width / if (forward) 6 else -6
-    } + fadeIn(tween(235, delayMillis = 35))
+    if (forward) {
+        slideInHorizontally(tween(460, easing = Decelerate)) { it / 3 } +
+            fadeIn(tween(260, delayMillis = 40))
+    } else {
+        slideInHorizontally(tween(460, easing = Decelerate)) { -it / 8 } +
+            scaleIn(tween(460, easing = Decelerate), initialScale = 0.96f) +
+            fadeIn(tween(300))
+    }
 
 private fun screenExit(forward: Boolean): ExitTransition =
-    slideOutHorizontally(tween(270, easing = FastOutSlowInEasing)) { width ->
-        width / if (forward) -10 else 10
-    } + fadeOut(tween(180))
+    if (forward) {
+        slideOutHorizontally(tween(460, easing = Decelerate)) { -it / 8 } +
+            scaleOut(tween(460, easing = Decelerate), targetScale = 0.96f) +
+            fadeOut(tween(300, easing = Accelerate))
+    } else {
+        slideOutHorizontally(tween(380, easing = Decelerate)) { it / 3 } +
+            fadeOut(tween(220, easing = Accelerate))
+    }
+
+/** Bottom tabs: Material fade-through, so sibling pages swap without sliding. */
+private val tabSwap: ContentTransform
+    get() = (fadeIn(tween(240, delayMillis = 80)) +
+        scaleIn(tween(340, delayMillis = 80, easing = Decelerate), initialScale = 0.94f)) togetherWith
+        fadeOut(tween(100, easing = Accelerate))
+
+/** Account steps (welcome, profile setup, main app): a deeper zoom so the jump feels bigger. */
+private fun phaseSwap(forward: Boolean): ContentTransform =
+    (fadeIn(tween(380, delayMillis = 120)) +
+        scaleIn(tween(620, delayMillis = 120, easing = Decelerate), initialScale = if (forward) 0.9f else 1.08f)) togetherWith
+        (fadeOut(tween(220, easing = Accelerate)) +
+            scaleOut(tween(340, easing = Accelerate), targetScale = if (forward) 1.06f else 0.94f))
 
 @Composable
 private fun SlidingNav(nav: NavHostController, start: String, graph: NavGraphBuilder.() -> Unit) {

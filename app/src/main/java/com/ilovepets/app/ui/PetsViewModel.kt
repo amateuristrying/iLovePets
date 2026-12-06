@@ -196,6 +196,21 @@ class PetsViewModel(private val repository: PetsRepository) : ViewModel() {
         _state.update { it.copy(meetups = plans, meetupsLoaded = true) }
     }
 
+    /** Loads plans once without blocking other actions (used by chat to show shared plans). */
+    fun ensureMeetups() {
+        if (_state.value.meetupsLoaded || _state.value.profile == null) return
+        viewModelScope.launch {
+            try {
+                val plans = repository.meetups()
+                _state.update { it.copy(meetups = plans, meetupsLoaded = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The Plans tab surfaces errors; chat simply shows no plan strip.
+            }
+        }
+    }
+
     suspend fun syncMeetups() {
         val profileId = _state.value.profile?.id ?: return
         if (demo || _state.value.busy) return

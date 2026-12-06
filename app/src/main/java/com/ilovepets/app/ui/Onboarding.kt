@@ -1,6 +1,30 @@
 package com.ilovepets.app.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +70,9 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun Welcome(onStart: () -> Unit) {
+    // Play the entrance once; coming back to this screen shows it settled.
+    var played by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1900); played = true }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val artHeight = (maxHeight * .51f).coerceIn(228.dp, 432.dp)
         val logoSize = if (maxWidth < 375.dp) 52 else 62
@@ -55,21 +82,41 @@ internal fun Welcome(onStart: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Image(painterResource(R.drawable.welcome_art), null,
-                Modifier.fillMaxWidth().height(artHeight), contentScale = ContentScale.Fit)
+            WelcomeScene(Modifier.fillMaxWidth().height(artHeight), skipIntro = played)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Wordmark(logoSize)
+                Box(Modifier.riseIn(played, 900)) { Wordmark(logoSize) }
                 Spacer(Modifier.height(10.dp))
                 Text("Trusted care for your pets,\nwhenever you need it.",
+                    Modifier.riseIn(played, 1050),
                     textAlign = TextAlign.Center, fontSize = 18.sp, lineHeight = 24.sp)
             }
-            Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).riseIn(played, 1200)) {
                 Symbol("paw", Line, Modifier.align(Alignment.TopStart).size(25.dp))
                 Column(Modifier.padding(top = 28.dp)) {
                     PrimaryButton("Get Started", onStart, arrow = true)
                 }
             }
         }
+    }
+}
+
+/** Fade and lift into place after [delayMs], like a GSAP `from({ y: 24, opacity: 0, scale })`. */
+@Composable
+private fun Modifier.riseIn(skip: Boolean, delayMs: Long, fromScale: Float = 1f, distance: Int = 24): Modifier {
+    val progress = remember { Animatable(if (skip) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (progress.value < 1f) {
+            delay(delayMs)
+            progress.animateTo(1f, tween(700, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)))
+        }
+    }
+    return graphicsLayer {
+        val p = progress.value
+        alpha = p
+        translationY = (1f - p) * distance.dp.toPx()
+        val s = fromScale + (1f - fromScale) * p
+        scaleX = s
+        scaleY = s
     }
 }
 
@@ -82,6 +129,8 @@ internal fun ChooseRole(onRole: (Role) -> Unit, onPlaymates: () -> Unit, onSignI
     )
     val pager = rememberPagerState { captions.size }
     val scope = rememberCoroutineScope()
+    var played by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(1800); played = true }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val artHeight = (maxHeight * .43f).coerceIn(184.dp, 365.dp)
         val wide = maxWidth >= 355.dp
@@ -93,16 +142,14 @@ internal fun ChooseRole(onRole: (Role) -> Unit, onPlaymates: () -> Unit, onSignI
         ) {
             HorizontalPager(state = pager) { page ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(
-                        painterResource(R.drawable.roles_art), null,
-                        Modifier.fillMaxWidth().height(artHeight), contentScale = ContentScale.Fit,
-                    )
-                    Wordmark(if (wide) 43 else 37)
+                    RolesScene(Modifier.fillMaxWidth().height(artHeight), skipIntro = played || page != 0)
+                    Box(Modifier.riseIn(played || page != 0, 420)) { Wordmark(if (wide) 43 else 37) }
                     Spacer(Modifier.height(6.dp))
-                    Text(captions[page], textAlign = TextAlign.Center, fontSize = 16.sp, lineHeight = 21.sp)
+                    Text(captions[page], Modifier.riseIn(played || page != 0, 540),
+                        textAlign = TextAlign.Center, fontSize = 16.sp, lineHeight = 21.sp)
                 }
             }
-            Row(horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.riseIn(played, 660), horizontalArrangement = Arrangement.Center) {
                 captions.indices.forEach { index ->
                     Box(
                         Modifier.size(width = 44.dp, height = 42.dp).clip(CircleShape)
@@ -110,19 +157,22 @@ internal fun ChooseRole(onRole: (Role) -> Unit, onPlaymates: () -> Unit, onSignI
                             .semantics { selected = pager.currentPage == index; contentDescription = "Introduction ${index + 1}" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(8.dp).background(if (pager.currentPage == index) Blue else Line, CircleShape))
+                        val current = pager.currentPage == index
+                        val width by animateDpAsState(if (current) 24.dp else 8.dp, spring(dampingRatio = 0.7f, stiffness = 380f), label = "Dot width")
+                        val color by animateColorAsState(if (current) Blue else Line, tween(260), label = "Dot color")
+                        Box(Modifier.size(width = width, height = 8.dp).background(color, CircleShape))
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                RoleCard(Role.OWNER, Modifier.weight(1f), onRole)
-                RoleCard(Role.CARETAKER, Modifier.weight(1f), onRole)
+                RoleCard(Role.OWNER, Modifier.weight(1f).riseIn(played, 760, fromScale = 0.9f, distance = 40), onRole)
+                RoleCard(Role.CARETAKER, Modifier.weight(1f).riseIn(played, 880, fromScale = 0.9f, distance = 40), onRole)
             }
-            TextButton(onClick = onPlaymates) {
+            TextButton(onClick = onPlaymates, modifier = Modifier.riseIn(played, 1000)) {
                 Symbol("paw", Blue, Modifier.size(18.dp))
                 Text("Find a playmate for my pet", Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = onSignIn) {
+            TextButton(onClick = onSignIn, modifier = Modifier.riseIn(played, 1100)) {
                 Text("Already have an account? ", color = Quiet, fontSize = 13.sp)
                 Text("Sign In", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
@@ -135,9 +185,26 @@ private fun RoleCard(role: Role, modifier: Modifier, onRole: (Role) -> Unit) {
     val owner = role == Role.OWNER
     val tint = if (owner) Blue else Yellow
     val shape = RoundedCornerShape(25.dp)
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.95f else 1f, spring(dampingRatio = 0.55f, stiffness = 600f), label = "Card press")
+    // Arrow nudges right every few seconds, the two cards out of step.
+    val nudge by rememberInfiniteTransition(label = "Card arrow").animateFloat(
+        0f, 0f,
+        infiniteRepeatable(
+            keyframes {
+                durationMillis = 3200
+                0f at 2200
+                5f at 2420 using FastOutSlowInEasing
+                0f at 2800 using FastOutSlowInEasing
+            },
+            initialStartOffset = StartOffset(if (owner) 0 else 1600),
+        ),
+        label = "Arrow nudge",
+    )
     Column(
-        modifier.clip(shape).background(if (owner) SoftBlue else SoftYellow)
-            .clickable(role = ClickRole.Button) { onRole(role) }.padding(horizontal = 9.dp, vertical = 13.dp),
+        modifier.graphicsLayer { scaleX = press; scaleY = press }.clip(shape).background(if (owner) SoftBlue else SoftYellow)
+            .clickable(touch, LocalIndication.current, role = ClickRole.Button) { onRole(role) }.padding(horizontal = 9.dp, vertical = 13.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -155,7 +222,7 @@ private fun RoleCard(role: Role, modifier: Modifier, onRole: (Role) -> Unit) {
             modifier = Modifier.heightIn(min = 38.dp),
         )
         Box(Modifier.size(35.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
-            Symbol("arrow", if (owner) Color.White else Ink, Modifier.size(22.dp))
+            Symbol("arrow", if (owner) Color.White else Ink, Modifier.graphicsLayer { translationX = nudge.dp.toPx() }.size(22.dp))
         }
     }
 }

@@ -149,7 +149,8 @@ internal fun DiscoverPage(own: Profile, state: PetsState, model: PetsViewModel, 
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val modeBarSpace = if (own.role == Role.OWNER) 54.dp else 0.dp
-        val cardHeight = (maxHeight - 138.dp - modeBarSpace).coerceIn(240.dp, 570.dp)
+        val chipSpace = if (available && own.city.isNotBlank()) 50.dp else 0.dp
+        val cardHeight = (maxHeight - 138.dp - modeBarSpace - chipSpace).coerceIn(240.dp, 570.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 3.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -185,11 +186,27 @@ internal fun DiscoverPage(own: Profile, state: PetsState, model: PetsViewModel, 
                                 else -> "Meet pets to care for"
                             }
                             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(own.city, color = Quiet, style = MaterialTheme.typography.bodyMedium)
+                            // Say what the deck actually holds, not just the user's own city.
+                            val inCity = screen.candidates.count { it.city.equals(own.city, true) }
+                            val elsewhere = screen.candidates.size - inCity
+                            val where = when {
+                                local -> "Only showing ${own.city}"
+                                !screen.loaded || screen.candidates.isEmpty() -> own.city
+                                inCity == 0 -> "No one in ${own.city} yet · showing other cities"
+                                elsewhere == 0 -> "$inCity in ${own.city}"
+                                else -> "$inCity in ${own.city} · $elsewhere in other cities"
+                            }
+                            Text(where, color = Quiet, style = MaterialTheme.typography.bodyMedium)
                         }
                         if (screen.available) TextButton(onClick = { filtersOpen = true }) {
                             Text(if (local || species != null) "Filters •" else "Filters")
                         }
+                    }
+                    if (screen.available && own.city.isNotBlank()) {
+                        FilterChip(
+                            selected = local, onClick = { local = !local },
+                            label = { Text("Only ${own.city}") },
+                        )
                     }
                     val current = screen.candidates.firstOrNull()
                     when {

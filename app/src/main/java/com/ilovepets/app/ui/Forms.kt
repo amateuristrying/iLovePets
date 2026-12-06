@@ -115,7 +115,7 @@ internal fun AuthPage(
         OutlinedTextField(
             value = password, onValueChange = { if (it.length <= 128) password = it },
             label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = FieldShape,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = { TextButton(onClick = { visible = !visible }) { Text(if (visible) "Hide" else "Show") } },
@@ -150,7 +150,7 @@ private fun Field(
     OutlinedTextField(
         value, onChange, label = { Text(label) }, modifier = Modifier.fillMaxWidth(),
         singleLine = lines == 1, minLines = lines, maxLines = lines + 2,
-        shape = RoundedCornerShape(16.dp),
+        shape = FieldShape,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
     )
 }
@@ -266,3 +266,6 @@ private fun DiscoveryPreference(
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
+
+/** One field shape for every form in the app. */
+internal val FieldShape = RoundedCornerShape(16.dp)

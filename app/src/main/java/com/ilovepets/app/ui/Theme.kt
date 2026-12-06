@@ -1,5 +1,12 @@
 package com.ilovepets.app.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,9 +44,30 @@ internal val SoftYellow = Color(0xFFFFF0CA)
 internal val Quiet = Color(0xFF5F615A)
 internal val Line = Color(0xFFE6DED0)
 
+/** Outfit (SIL Open Font License): friendly geometric sans for all app text. */
+private val Outfit = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(com.ilovepets.app.R.font.outfit_light, FontWeight.Light),
+    androidx.compose.ui.text.font.Font(com.ilovepets.app.R.font.outfit_regular, FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(com.ilovepets.app.R.font.outfit_medium, FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(com.ilovepets.app.R.font.outfit_semibold, FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(com.ilovepets.app.R.font.outfit_semibold, FontWeight.Bold),
+)
+
+private val PetsType = androidx.compose.material3.Typography().run {
+    fun androidx.compose.ui.text.TextStyle.o() = copy(fontFamily = Outfit, letterSpacing = letterSpacing * 0.5f)
+    copy(
+        displayLarge = displayLarge.o(), displayMedium = displayMedium.o(), displaySmall = displaySmall.o(),
+        headlineLarge = headlineLarge.o(), headlineMedium = headlineMedium.o(), headlineSmall = headlineSmall.o(),
+        titleLarge = titleLarge.o(), titleMedium = titleMedium.o(), titleSmall = titleSmall.o(),
+        bodyLarge = bodyLarge.o(), bodyMedium = bodyMedium.o(), bodySmall = bodySmall.o(),
+        labelLarge = labelLarge.o(), labelMedium = labelMedium.o(), labelSmall = labelSmall.o(),
+    )
+}
+
 @Composable
 fun PetsTheme(content: @Composable () -> Unit) {
     MaterialTheme(
+        typography = PetsType,
         colorScheme = lightColorScheme(
             primary = Blue,
             onPrimary = Color.White,
@@ -70,6 +98,8 @@ internal fun Wordmark(size: Int, modifier: Modifier = Modifier) {
         fontSize = size.sp,
         lineHeight = (size * 1.14).sp,
         fontWeight = FontWeight.Black,
+        // The wordmark keeps the heavy system face from the reference design.
+        fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
         letterSpacing = (-size * .04).sp,
         maxLines = 1,
     )
@@ -84,16 +114,21 @@ private fun Modifier.drawWordmarkHeart(fontSize: Dp) = drawBehind {
 
 @Composable
 internal fun PrimaryButton(label: String, action: () -> Unit, enabled: Boolean = true, arrow: Boolean = false) {
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.55f, stiffness = 650f), label = "Button press")
+    val nudge by animateFloatAsState(if (pressed) 6f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "Arrow press")
     Button(
         onClick = action,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        interactionSource = touch,
+        modifier = Modifier.graphicsLayer { scaleX = press; scaleY = press }.fillMaxWidth().heightIn(min = 56.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Blue),
         shape = RoundedCornerShape(50),
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            if (arrow) Symbol("arrow", Color.White, Modifier.align(Alignment.CenterEnd).size(24.dp))
+            if (arrow) Symbol("arrow", Color.White, Modifier.align(Alignment.CenterEnd).graphicsLayer { translationX = nudge.dp.toPx() }.size(24.dp))
         }
     }
 }

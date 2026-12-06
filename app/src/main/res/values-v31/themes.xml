@@ -1,0 +1,12 @@
+<resources>
+    <!-- Android 12+ system splash: cream background, paw-heart mark on a blue badge. -->
+    <style name="Theme.ILovePets" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:colorAccent">#0069F5</item>
+        <item name="android:windowSplashScreenBackground">@color/cream</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/brand_blue</item>
+    </style>
+</resources>

@@ -38,6 +38,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.animateContentSize
+import com.ilovepets.app.data.MeetupAction
+import com.ilovepets.app.data.Meetup
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -95,36 +104,85 @@ internal fun ConnectionsPage(state: PetsState, role: Role, model: PetsViewModel,
     }
 }
 
+/** Match reveal: both portraits slide together, a heart pops between them, hearts float up. */
 @Composable
-internal fun MatchDialog(profile: Profile, mode: DiscoveryMode, onDismiss: () -> Unit, onChat: () -> Unit) {
-    val revealed = remember(profile.id) { MutableTransitionState(false).apply { targetState = true } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Box(Modifier.size(95.dp), contentAlignment = Alignment.Center) {
-                AnimatedVisibility(
-                    visibleState = revealed,
-                    enter = fadeIn() + scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy), initialScale = .72f),
-                ) { Portrait(profile, Modifier.size(95.dp).clip(CircleShape)) }
+internal fun MatchDialog(profile: Profile, own: Profile?, mode: DiscoveryMode, onDismiss: () -> Unit, onChat: () -> Unit) {
+    val meet = remember(profile.id) { androidx.compose.animation.core.Animatable(0f) }
+    val heart = remember(profile.id) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(profile.id) {
+        meet.animateTo(1f, spring(dampingRatio = .62f, stiffness = 260f))
+    }
+    LaunchedEffect(profile.id) {
+        kotlinx.coroutines.delay(260)
+        heart.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 380f))
+    }
+    val float = androidx.compose.animation.core.rememberInfiniteTransition(label = "hearts")
+    val rise by float.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(
+        androidx.compose.animation.core.tween(2600, easing = androidx.compose.animation.core.LinearEasing)), label = "rise")
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Cream).padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+                // Floating hearts behind the portraits.
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    for (i in 0 until 6) {
+                        val p = (rise + i / 6f) % 1f
+                        val x = size.width * (0.12f + 0.76f * ((i * 37) % 100) / 100f)
+                        val y = size.height * (1f - p)
+                        val s = 10.dp.toPx() + (i % 3) * 4.dp.toPx()
+                        val alpha = (kotlin.math.sin(p * Math.PI).toFloat() * 0.55f).coerceAtLeast(0f)
+                        translate(x - s / 2, y - s / 2) {
+                            drawPath(heartPath(s, s), (if (i % 2 == 0) Blue else Yellow).copy(alpha = alpha))
+                        }
+                    }
+                }
+                val offset = (1f - meet.value) * 120f
+                Row(horizontalArrangement = Arrangement.spacedBy((-22).dp), verticalAlignment = Alignment.CenterVertically) {
+                    val ring = Modifier.size(112.dp).clip(CircleShape).background(Color.White).padding(4.dp).clip(CircleShape)
+                    Box(Modifier.graphicsLayer { translationX = -offset; rotationZ = -6f * (1f - meet.value) - 4f }) {
+                        if (own != null) Portrait(own, ring) else Box(ring.background(SoftYellow))
+                    }
+                    Box(Modifier.graphicsLayer { translationX = offset; rotationZ = 6f * (1f - meet.value) + 4f }) {
+                        Portrait(profile, ring)
+                    }
+                }
+                Box(
+                    Modifier.size(48.dp).graphicsLayer { scaleX = heart.value; scaleY = heart.value }
+                        .clip(CircleShape).background(Blue).padding(12.dp),
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawPath(heartPath(size.width, size.height), Color.White) }
+                }
             }
-        },
-        title = { Text(if (mode == DiscoveryMode.PLAYMATES) "It’s a playmate match!" else "It’s a care match!") },
-        text = {
+            Spacer(Modifier.height(18.dp))
             Text(
-                if (mode == DiscoveryMode.PLAYMATES) "You both showed interest. Say hello and plan a playdate."
-                else "You and ${profile.title} both showed interest. Say hello and talk about care.",
+                if (mode == DiscoveryMode.PLAYMATES) "It’s a playmate match!" else "It’s a care match!",
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Ink,
+                modifier = Modifier.graphicsLayer { alpha = meet.value.coerceIn(0f, 1f); translationY = (1f - meet.value) * 24f },
             )
-        },
-        confirmButton = { TextButton(onClick = onChat) { Text("Say Hello") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep Browsing") } },
-    )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (mode == DiscoveryMode.PLAYMATES) "You and ${profile.title} both showed interest. Say hello and plan a playdate."
+                else "You and ${profile.title} both showed interest. Say hello and talk about care.",
+                color = Quiet, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+                modifier = Modifier.graphicsLayer { alpha = meet.value.coerceIn(0f, 1f) },
+            )
+            Spacer(Modifier.height(22.dp))
+            PrimaryButton("Say Hello", onChat, arrow = true)
+            TextButton(onClick = onDismiss) { Text("Keep Browsing", color = Blue, fontWeight = FontWeight.Bold) }
+        }
+    }
 }
 
 @Composable
 internal fun ChatPage(
     id: String, profile: Profile?, role: Role, state: PetsState, model: PetsViewModel,
-    onBack: () -> Unit, onPlan: () -> Unit,
+    onBack: () -> Unit, onMeetup: (Meetup) -> Unit = {}, onPlan: () -> Unit,
 ) {
+    LaunchedEffect(id) { model.ensureMeetups() }
+    val now = activityClock()
+    val plans = state.meetups.filter { it.contactId == id && !it.isPast(now) }.sortedBy { it.startsAt }
     val mode = profile?.let { DiscoveryMode.forPair(role, it.role) }
     var draft by rememberSaveable(id) { mutableStateOf("") }
     var clientId by rememberSaveable(id) { mutableStateOf(UUID.randomUUID().toString()) }
@@ -162,6 +220,8 @@ internal fun ChatPage(
                 }
                 if (profile != null) TextButton(onClick = onPlan) { Text("Plan meetup") }
             }
+            // Plans with this person, so a proposal is visible right in the conversation.
+            plans.forEach { meetup -> PlanStrip(meetup, now, state.busy, onOpen = { onMeetup(meetup) }) { action -> model.respondToMeetup(meetup.id, action) } }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 5.dp),
                 state = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (messages.isEmpty() && !state.busy && state.error == null) {
@@ -213,5 +273,29 @@ private fun ChatBubble(message: Message, modifier: Modifier) {
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             color = if (message.mine) Color.White else Ink,
         )
+    }
+}
+
+@Composable
+private fun PlanStrip(meetup: Meetup, now: Long, busy: Boolean, onOpen: () -> Unit, onAction: (MeetupAction) -> Unit) {
+    val needsReply = MeetupAction.ACCEPT in meetup.actions(now)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp))
+            .background(if (needsReply) SoftYellow else SoftBlue).clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 11.dp).animateContentSize(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Symbol("calendar", Blue, Modifier.size(22.dp))
+        Spacer(Modifier.size(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text(meetup.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${meetup.startsAt.formattedDateTime()} · ${meetup.place}", color = Quiet,
+                style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meetup.label(now), color = Blue, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        }
+        if (needsReply) {
+            TextButton(onClick = { onAction(MeetupAction.DECLINE) }, enabled = !busy) { Text("Decline", color = Quiet) }
+            TextButton(onClick = { onAction(MeetupAction.ACCEPT) }, enabled = !busy) { Text("Accept", fontWeight = FontWeight.Bold) }
+        }
     }
 }

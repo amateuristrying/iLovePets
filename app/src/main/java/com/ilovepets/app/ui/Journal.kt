@@ -161,7 +161,7 @@ internal fun JournalEditor(
         OutlinedTextField(
             note, { if (it.length <= 600) note = it }, Modifier.fillMaxWidth(),
             label = { Text(if (kind == JournalKind.NOTE) "Note" else "Note (optional)") },
-            minLines = 3, maxLines = 6, enabled = !state.busy,
+            minLines = 3, maxLines = 6, enabled = !state.busy, shape = FieldShape,
         )
         if (happenedAt > now + 300_000) ErrorText("Choose a date and time that has passed.")
         ErrorText(state.error)
