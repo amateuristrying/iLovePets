@@ -16,6 +16,11 @@ const ME_X = 770;
 const DOG_X = 1110;
 const PAIR_MID = 960;
 const CHAPTERS = [0, 760, 1900, 2950, 3980, 4950];
+// walk cycle: a planted foot travels STRIDE while the body covers STANCE of a cycle,
+// so one cycle is STRIDE / STANCE of street and the feet never skate
+const STRIDE = 196;
+const STANCE = 0.62;
+const WALK_CYCLE = STRIDE / STANCE;
 
 // palette: brand colours for the characters, soft sand tints for the world
 export const C = {
@@ -119,46 +124,115 @@ export function createWalker(g: SVGGElement, o: WalkerLook) {
   el.near.shoe.innerHTML = shoeMarkup;
   el.far.shoe.innerHTML = shoeMarkup;
 
-  const HIP = 244; // hip height when standing straight
-  const legAngles = (ph: number, amp: number): [number, number] =>
-    [-27 * amp * Math.sin(ph), 30 * amp * Math.max(0, Math.cos(ph)) + 4 * amp];
+  /*
+   * Walk cycle, the way an animator would block it:
+   * each foot spends 62% of the cycle planted (sliding back exactly as fast as the
+   * street scrolls, so it never skates), rolls heel-to-toe, then swings through
+   * with a lifted knee. Legs are solved with two-bone IK from hip to ankle, the hips
+   * bob twice per cycle and the free arm swings against the legs, a beat late.
+   */
+  const THIGH = 120, SHIN = 108;
+  const ANKLE = 20.5, HEEL = 16.6, TOE = 50;        // shoe geometry at scale 1.28
+  const STAND_HIP = 242;
+  const ease = (x: number) => x * x * (3 - 2 * x);
 
-  return function pose(ph: number, amp: number, t: number): Pt {
-    const A = legAngles(ph, amp), B = legAngles(ph + Math.PI, amp);
-    const probe = (ang: [number, number]) => limb({ x: 0, y: 0 }, ang[0], 120, ang[1], 108)[1].y;
-    const depth = Math.max(probe(A), probe(B)) + 20;
-    const drop = HIP - depth;
-    const hip = { x: 0, y: -HIP + drop };
-    const draw = (leg: typeof el.near, ang: [number, number]) => {
-      const [knee, ankle] = limb(hip, ang[0], 120, ang[1], 108);
+  type Foot = { ankle: Pt; angle: number; lift: number };
+  function footAt(c: number): Foot {
+    if (c < STANCE) {
+      const k = c / STANCE;
+      const x = STRIDE * (0.5 - k);
+      if (k < 0.14) {                               // heel strike: toes come down
+        const a = -14 * (1 - k / 0.14);
+        return { ankle: rot({ x, y: -ANKLE }, { x: x - HEEL, y: 0 }, a), angle: a, lift: 0 };
+      }
+      if (k > 0.66) {                               // toe-off: heel peels up
+        const a = 34 * Math.pow((k - 0.66) / 0.34, 1.6);
+        return { ankle: rot({ x, y: -ANKLE }, { x: x + TOE, y: 0 }, a), angle: a, lift: 0 };
+      }
+      return { ankle: { x, y: -ANKLE }, angle: 0, lift: 0 };
+    }
+    const k = (c - STANCE) / (1 - STANCE);          // swing: knee up, foot passes under the hip
+    const e = ease(k);
+    const start = rot({ x: -STRIDE / 2, y: -ANKLE }, { x: -STRIDE / 2 + TOE, y: 0 }, 34);   // where toe-off ends
+    const end = rot({ x: STRIDE / 2, y: -ANKLE }, { x: STRIDE / 2 - HEEL, y: 0 }, -14);    // where heel strike begins
+    const lift = 34 * Math.sin(Math.PI * Math.pow(k, 0.8));
+    return { ankle: { x: start.x + (end.x - start.x) * e, y: start.y + (end.y - start.y) * e - lift }, angle: 34 - 48 * e, lift };
+  }
+
+  /** Two-bone IK: the knee bends forward, toward the walking direction. */
+  function solveLeg(hip: Pt, target: Pt): [Pt, Pt] {
+    let dx = target.x - hip.x, dy = target.y - hip.y;
+    let d = Math.hypot(dx, dy);
+    const max = THIGH + SHIN - 0.5;
+    if (d > max) { dx *= max / d; dy *= max / d; d = max; }
+    const cosA = (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d);
+    const a = Math.acos(Math.max(-1, Math.min(1, cosA)));
+    const base = Math.atan2(dy, dx);
+    const k1 = { x: hip.x + Math.cos(base - a) * THIGH, y: hip.y + Math.sin(base - a) * THIGH };
+    const k2 = { x: hip.x + Math.cos(base + a) * THIGH, y: hip.y + Math.sin(base + a) * THIGH };
+    return [k1.x > k2.x ? k1 : k2, { x: hip.x + dx, y: hip.y + dy }];
+  }
+
+  const standing = (side: number): Foot => ({ ankle: { x: 12 * side, y: -ANKLE }, angle: 0, lift: 0 });
+  const mix = (a: Foot, b: Foot, w: number): Foot => ({
+    ankle: lerpPt(a.ankle, b.ankle, w), angle: a.angle + (b.angle - a.angle) * w, lift: a.lift + (b.lift - a.lift) * w,
+  });
+
+  /** c: position in the walk cycle (0..1, driven by distance). amp: 0 standing .. 1 walking. */
+  return function pose(c: number, amp: number, t: number): Pt {
+    const w = ease(Math.min(1, amp * 1.15));
+    const cA = ((c % 1) + 1) % 1, cB = (cA + 0.5) % 1;
+    const near = mix(standing(1), footAt(cA), w);
+    const far = mix(standing(-1), footAt(cB), w);
+
+    // hips: lowest as weight lands, highest as the body vaults over the planted leg
+    const bob = Math.cos(4 * Math.PI * (cA - STANCE / 2));
+    const hipH = STAND_HIP + (-7 + 8 * bob) * w;     // ~227 at heel strike, ~243 passing over a straight leg
+    const hipX = 4 * w;
+    const hip = { x: hipX, y: -hipH };
+    const drop = 244 - hipH;
+
+    const draw = (leg: typeof el.near, f: Foot) => {
+      const [knee, ankle] = solveLeg(hip, f.ankle);
       const hem = lerpPt(knee, ankle, 0.76);
       leg.thigh.setAttribute("d", seg(hip, knee));
       leg.shin.setAttribute("d", seg(knee, hem));
       leg.sock.setAttribute("d", seg(hem, ankle));
-      leg.shoe.setAttribute("transform", `translate(${n(ankle.x)},${n(ankle.y)}) rotate(${n((ang[0] + ang[1]) * 0.5)}) scale(1.28)`);
+      leg.shoe.setAttribute("transform", `translate(${n(ankle.x)},${n(ankle.y)}) rotate(${n(f.angle)}) scale(1.28)`);
     };
-    draw(el.far, B);
-    draw(el.near, A);
-    el.upper.setAttribute("transform", `translate(0,${n(drop)}) rotate(${n(-1.5 * amp)} 0 -244)`);
-    el.shadow.setAttribute("rx", n(70 + 40 * amp * Math.abs(Math.sin(ph))));
+    draw(el.far, far);
+    draw(el.near, near);
 
-    // far arm holds the leash out front; near arm rests on the backpack strap
-    const sh = { x: 2, y: -338 };
-    const far = limb(sh, -16 - 5 * amp * Math.sin(ph), 64, -38, 60);
-    el.armFar.setAttribute("d", `M${sh.x},${sh.y}L${n(far[0].x)},${n(far[0].y)}L${n(far[1].x)},${n(far[1].y)}`);
-    el.handFar.setAttribute("cx", n(far[1].x));
-    el.handFar.setAttribute("cy", n(far[1].y));
-    const near = limb({ x: -2, y: -336 }, 12 + 5 * amp * Math.sin(ph), 62, -150, 54);
-    const nearD = `M-2,-336L${n(near[0].x)},${n(near[0].y)}L${n(near[1].x)},${n(near[1].y)}`;
+    // torso leans into the walk and settles a touch after the hips (overlap)
+    const lean = 4 * w + 1.2 * w * Math.cos(4 * Math.PI * (cA - STANCE / 2 - 0.08));
+    el.upper.setAttribute("transform", `translate(${n(hipX)},${n(drop)}) rotate(${n(lean)} 0 -244)`);
+    el.shadow.setAttribute("rx", n(70 + 0.28 * Math.abs(near.ankle.x - far.ankle.x)));
+
+    // free arm swings against the near leg, a beat late; elbow folds on the forward swing
+    const lag = (cA - 0.07 + 1) % 1;
+    const swing = Math.sin(2 * Math.PI * (lag - STANCE / 2 + 0.25));
+    const armA = 24 * w * swing + 3;
+    const nearArm = limb({ x: -2, y: -336 }, armA, 62, -(10 + 26 * w * Math.max(0, -swing)), 56);
+    const nearD = `M-2,-336L${n(nearArm[0].x)},${n(nearArm[0].y)}L${n(nearArm[1].x)},${n(nearArm[1].y)}`;
     el.armNear.setAttribute("d", nearD);
     el.armNearEdge.setAttribute("d", nearD);
-    el.handNear.setAttribute("cx", n(near[1].x));
-    el.handNear.setAttribute("cy", n(near[1].y));
+    el.handNear.setAttribute("cx", n(nearArm[1].x));
+    el.handNear.setAttribute("cy", n(nearArm[1].y));
 
-    el.head.setAttribute("transform", `rotate(${n(2 * amp * Math.sin(ph * 2) + 1.2 * Math.sin(t * 0.8))} 4 -362)`);
-    el.pony?.setAttribute("transform", `rotate(${n(10 * amp * Math.sin(ph * 2 - 0.9) + 3 * Math.sin(t * 1.6))} -20 -404)`);
-    el.pack?.setAttribute("transform", `translate(0,${n(-3 * amp * Math.sin(ph * 2 - 0.7))})`);
-    return { x: far[1].x, y: far[1].y + drop };
+    // leash arm stays out front, giving a little with each step; it lives outside the
+    // upper group, so it rides the same bob and lean explicitly
+    const sh = rot({ x: 2, y: -338 }, { x: 0, y: -244 }, lean);
+    sh.x += hipX; sh.y += drop;
+    const leashArm = limb(sh, -22 - 4 * w * swing, 64, -40 + 6 * w * swing, 60);
+    el.armFar.setAttribute("d", `M${n(sh.x)},${n(sh.y)}L${n(leashArm[0].x)},${n(leashArm[0].y)}L${n(leashArm[1].x)},${n(leashArm[1].y)}`);
+    el.handFar.setAttribute("cx", n(leashArm[1].x));
+    el.handFar.setAttribute("cy", n(leashArm[1].y));
+
+    // head counters the bob slightly; ponytail and backpack follow through late
+    el.head.setAttribute("transform", `rotate(${n(-1.6 * w * bob + 1.2 * Math.sin(t * 0.8))} 4 -362)`);
+    el.pony?.setAttribute("transform", `rotate(${n(9 * w * Math.cos(4 * Math.PI * (cA - STANCE / 2 - 0.16)) + 4 * w + 3 * Math.sin(t * 1.6))} -20 -404)`);
+    el.pack?.setAttribute("transform", `translate(0,${n(2.5 * w * Math.cos(4 * Math.PI * (cA - STANCE / 2 - 0.12)))})`);
+    return { x: leashArm[1].x, y: leashArm[1].y };
   };
 }
 
@@ -545,9 +619,6 @@ export function initWalk(reduced: boolean) {
   ];
 
   const chapters = Array.from(document.querySelectorAll<HTMLElement>(".chapter"));
-  const stops = Array.from(document.querySelectorAll<HTMLElement>(".walk__stops li"));
-  const fillBar = document.querySelector(".walk__fill") as HTMLElement;
-  const km = document.getElementById("walk-km")!;
   const sky = gsap.utils.interpolate(["#F7F0E4", "#F7F0E4", "#F9EEDB", "#FCE8C8", "#FBDFB8", "#F7D6B8", "#DFE5F4"]);
   const windowTint = gsap.utils.interpolate(["#F1E6D2", "#FFD36B"]);
 
@@ -557,7 +628,7 @@ export function initWalk(reduced: boolean) {
     onUpdate: (self) => { target = self.progress * WORLD; },
   });
 
-  let dist = 0, phase = 0, dogPhase = 0, amp = 0, facing = 1, last = performance.now() / 1000, chapter = -1;
+  let dist = 0, walked = 0, dogPhase = 0, amp = 0, facing = 1, last = performance.now() / 1000, chapter = -1;
   let flipTween: gsap.core.Tween | null = null;
   const flipState = { v: 1 };
 
@@ -570,7 +641,7 @@ export function initWalk(reduced: boolean) {
     const delta = dist - prev;
     const speed = Math.abs(delta) / Math.max(dt, 1e-3);
     amp += (Math.min(1, speed / 240) - amp) * (1 - Math.exp(-dt * (speed > 20 ? 7 : 3.5)));
-    phase += (Math.abs(delta) / 420) * Math.PI * 2;
+    walked += Math.abs(delta);
     dogPhase += (Math.abs(delta) / 165) * Math.PI * 2;
 
     if (speed > 40) {
@@ -609,7 +680,7 @@ export function initWalk(reduced: boolean) {
 
     // Riya and Bruno
     const meet = smooth(2120, 2300, dist) * (1 - smooth(2420, 2600, dist));
-    const hand = poseMe(phase, amp, now);
+    const hand = poseMe(walked / WALK_CYCLE, amp, now);
     const ring = poseDog(dogPhase, amp, now, meet);
     const h = { x: ME_X + hand.x, y: G + hand.y }, r = { x: DOG_X + ring.x, y: G + ring.y };
     const sag = 60 - 34 * amp + 6 * Math.sin(now * 2.1) + 8 * amp * Math.sin(dogPhase * 2);
@@ -628,7 +699,7 @@ export function initWalk(reduced: boolean) {
     heartsEl.setAttribute("transform", `translate(${n((DOG_X + 140 + PAL_DOG - dist - 126) / 2)},${G - 230})`);
     tagWrap.setAttribute("transform", `translate(${n(CARER - 60 - dist)},${G - 380})`);
 
-    // chapters, progress and pop-ups
+    // chapters and pop-ups
     let c = 0;
     CHAPTERS.forEach((start, i) => { if (dist >= start - 1) c = i; });
     const gap = c < CHAPTERS.length - 1 && dist > CHAPTERS[c + 1] - 130;
@@ -640,9 +711,6 @@ export function initWalk(reduced: boolean) {
       });
       chapter = active;
     }
-    stops.forEach((el, i) => el.classList.toggle("is-on", dist >= CHAPTERS[i] - 1));
-    fillBar.style.transform = `scaleX(${p.toFixed(4)})`;
-    km.textContent = (p * 2.4).toFixed(2);
     zones.forEach((z) => {
       const inside = dist >= z.from && dist <= z.to;
       if (inside && !z.active) { z.active = true; z.on(); }

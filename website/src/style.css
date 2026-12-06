@@ -166,17 +166,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .chapter.is-active > :nth-child(3) { transition-delay: 0.14s; }
 .chapter.is-past > * { transform: translateY(-22px); }
 
-.walk__hud {
-  position: absolute; left: var(--gutter); right: var(--gutter); bottom: 28px;
-  display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px 24px;
-  font-size: 13px; font-weight: 560; color: var(--quiet);
-}
-.walk__track { grid-column: 1 / -1; height: 2px; background: rgb(19 21 17 / 0.1); border-radius: 2px; overflow: hidden; }
-.walk__fill { display: block; height: 100%; background: var(--blue); transform-origin: left; transform: scaleX(0); }
-.walk__stops { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; letter-spacing: 0.02em; text-transform: uppercase; font-size: 12px; }
-.walk__stops li { transition: color 0.4s; }
-.walk__stops li.is-on { color: var(--ink); }
-.walk__meter { font-variant-numeric: tabular-nums; color: var(--ink); }
 
 /* ---------- people ---------- */
 .people, .steps { padding: clamp(110px, 16vh, 200px) var(--gutter) 0; }
@@ -261,8 +250,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   .roles, .steps__row, .pets { grid-template-columns: 1fr; }
   .steps__line { display: none; }
   .walk__captions { top: 88px; }
-  .walk__stops { display: none; }
-  .role { min-height: 380px; }
+    .role { min-height: 380px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
