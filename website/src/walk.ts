@@ -1,11 +1,11 @@
 /*
  * The walk: a pinned scroll sequence in flat illustration style.
- * Riya (long strides, cap, shades, backpack) walks Bruno (a bouncy little terrier)
+ * Anjali (long strides, cap, shades, backpack) walks Cairo (a bouncy little terrier)
  * through the neighbourhood; each stop introduces one part of the app.
  *
  * Scroll sets the distance walked. Legs follow the *speed* of that distance, so they
  * walk while you scroll, settle to a stand when you stop, and turn round when you
- * scroll back up. Bruno bounds rather than trots: squash, stretch, flappy ears.
+ * scroll back up. Cairo bounds rather than trots: squash, stretch, flappy ears.
  */
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -504,7 +504,7 @@ const polaroid = () => `<g class="pop-photo" opacity="0" filter="url(#soft)">
     ${P("M60,-152 C64,-170 86,-170 90,-156 C94,-142 88,-128 80,-120 C74,-132 64,-140 60,-152 Z", C.patch)}
   </g>
   <text x="22" y="250" class="svg-label">Evening walk</text>
-  <text x="22" y="278" class="svg-label svg-label--muted">42 min · 2.4 km · Bruno</text>
+  <text x="22" y="278" class="svg-label svg-label--muted">42 min · 2.4 km · Cairo</text>
 </g>`;
 const hearts = () => [0, 1, 2].map((i) => heart(0, 0, 1.6, i === 1 ? C.yellow : C.blue, "pop-heart")).join("");
 
@@ -582,7 +582,7 @@ export function initWalk(reduced: boolean) {
       .to(eye, { scaleY: 0.1, transformOrigin: "50% 50%", duration: 0.08, yoyo: true, repeat: 1 }));
   svg.querySelectorAll(".sway").forEach((t, i) =>
     gsap.to(t, { rotation: 1.2, transformOrigin: "50% 100%", duration: 3 + (i % 3), ease: "sine.inOut", yoyo: true, repeat: -1 }));
-  // Bruno blinks too (his eye is redrawn by pose, so blink via scale on a wrapper-free attribute)
+  // Cairo blinks too (his eye is redrawn by pose, so blink via scale on a wrapper-free attribute)
   const dogEyes = svg.querySelectorAll(".deye");
   dogEyes.forEach((eye) => gsap.timeline({ repeat: -1, repeatDelay: gsap.utils.random(2.5, 4.5) })
     .to(eye, { attr: { ry: 0.6 }, duration: 0.07, yoyo: true, repeat: 1 }));
@@ -678,7 +678,7 @@ export function initWalk(reduced: boolean) {
     glows.forEach((g) => g.setAttribute("opacity", (dusk * 0.35).toFixed(3)));
     windows.forEach((w) => w.setAttribute("fill", windowTint(dusk)));
 
-    // Riya and Bruno
+    // Anjali and Cairo
     const meet = smooth(2120, 2300, dist) * (1 - smooth(2420, 2600, dist));
     const hand = poseMe(walked / WALK_CYCLE, amp, now);
     const ring = poseDog(dogPhase, amp, now, meet);
