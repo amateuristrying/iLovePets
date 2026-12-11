@@ -88,6 +88,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .pill--blue { --bg: var(--blue); --fg: #fff; }
 .pill--yellow { --bg: var(--yellow); --fg: var(--ink); }
 .pill--ghost { --bg: transparent; --fg: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.pill__icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.5s var(--ease-out); }
+.pill:hover .pill__icon { transform: translateY(2px); }
+.nav__cta { gap: 8px; }
 .pill__arrow { display: inline-block; transition: transform 0.5s var(--ease-out); }
 .pill:hover .pill__arrow { transform: translateX(5px); }
 
@@ -228,6 +231,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .join__title { font-size: clamp(56px, 9vw, 160px); font-weight: 480; letter-spacing: -0.055em; line-height: 0.92; }
 .join__lede { font-size: clamp(18px, 1.5vw, 22px); color: rgb(255 255 255 / 0.78); max-width: 34ch; }
+.join__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.join__meta { font-size: 15px; color: rgb(255 255 255 / 0.78); }
+.join__hint { font-size: 14px; color: rgb(255 255 255 / 0.62); max-width: 46ch; }
 .join__giant {
   width: 100%; display: flex; justify-content: space-between;
   margin-top: clamp(60px, 10vh, 120px);
@@ -268,3 +274,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (max-aspect-ratio: 1/1) {
   .walk__svg { top: auto; bottom: 0; height: 64%; }
 }
+
+/* visually hidden, still read aloud */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

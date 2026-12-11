@@ -16,6 +16,20 @@ The default build opens in offline demo mode. Create an account, add your pet or
 
 The demo saves your profile, swipes, and messages locally. Select **Interested** on Maya in Care or Maple in Playmates to see the match reveal and open a sample conversation.
 
+## Website download
+
+The website's **Download APK** button links to
+`https://github.com/amateuristrying/iLovePets/releases/latest/download/ilovepets-android.apk`.
+To publish a new version, push a tag from the commit you want to ship:
+
+```sh
+git tag android-v0.3.1 && git push origin refs/tags/android-v0.3.1
+```
+
+GitHub Actions (`.github/workflows/android-release.yml`) runs the unit tests, builds the release APK signed with the iLovePets release key, checks the signature, and publishes it as the latest release. The website picks it up automatically. The key lives in `~/.ilovepets-signing` on the release Mac, and its passwords are stored as the `ILOVEPETS_*` repository secrets. Back that folder up: without it, people who installed from the website can't receive updates.
+
+The website build runs in the offline demo mode. Add `-PpetsApiUrl=https://…` to the workflow's build step once a live API is deployed.
+
 ## Plans and pet journal
 
 - **Plans** shows requests, upcoming meetups, and history. Open a match’s chat and tap **Plan meetup** to send a date, time, and place. The recipient can accept or decline. Once confirmed, either person can open a prefilled calendar event on Android.

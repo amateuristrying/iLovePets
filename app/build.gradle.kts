@@ -12,6 +12,11 @@ require(
         URI(apiUrl).let { it.host != null && it.userInfo == null && it.query == null && it.fragment == null }
 ) { "petsApiUrl must be an HTTPS URL or the Android emulator development address." }
 
+// Website APKs are signed in CI with the iLovePets release key, passed as environment variables:
+// ILOVEPETS_KEYSTORE_PATH, ILOVEPETS_KEYSTORE_PASSWORD, ILOVEPETS_KEY_ALIAS and ILOVEPETS_KEY_PASSWORD.
+// Without them, release builds are signed with the debug key so they still install locally.
+val releaseKeystore = System.getenv("ILOVEPETS_KEYSTORE_PATH")?.let { file(it) }?.takeIf { it.exists() }
+
 android {
     namespace = "com.ilovepets.app"
     compileSdk {
@@ -22,9 +27,27 @@ android {
         applicationId = "com.ilovepets.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        // CI passes -PversionCode / -PversionName from the release tag.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 3
+        versionName = (findProperty("versionName") as String?) ?: "0.3.0"
         buildConfigField("String", "PETS_API_URL", "\"$apiUrl\"")
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("ILOVEPETS_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ILOVEPETS_KEY_ALIAS")
+                keyPassword = System.getenv("ILOVEPETS_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
     }
 
     buildFeatures {
